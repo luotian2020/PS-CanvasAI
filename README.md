@@ -6,6 +6,38 @@
 
 **Copyright 2027 洛天** · [Apache-2.0](LICENSE) · [贡献指南](CONTRIBUTING.md) · [安全与隐私](SECURITY.md)
 
+## 一键复制给 Agent 安装
+
+在 **Windows** 上，点击下方代码块右上角的复制按钮，把整段发给能操作本机文件和终端的 AI Agent。**这是给 Agent 的指令，不要直接粘贴到 PowerShell。** 想自己安装？跳到[手动安装](#手动安装)。
+
+```text
+请在我的 Windows 电脑上实际安装 PS-CanvasAI，并接入当前 Agent 的 MCP。
+仓库：https://github.com/luotian2020/PS-CanvasAI.git
+
+1. 检查 Git、Python 3.11+（含 Tk）和 Photoshop。优先复用已有安装；
+   否则克隆到当前用户可写的固定目录。没有 Git 可下载仓库 ZIP 解压。
+   阅读 README.md，检查安装脚本。不要覆盖已有项目、配置或返图。
+2. 在项目根目录创建或复用 .venv，用其中的 Python 安装 requirements.txt。
+   以下 python 均指项目内的 .venv\Scripts\python.exe。
+3. 运行 python -X utf8 canvas.py mcp-config，按当前客户端支持的方式
+   注册或核对 canvas_ai。保留其他 MCP 服务；若同名配置指向别处，先问我。
+4. 运行 python -X utf8 -m tests.test_mcp 做离线自检。客户端加载后，
+   再调用 canvas_status 验证接入。若需重启客户端，请告诉我如何重启和复查。
+5. 如果已安装 Photoshop，也请安装 UXP 面板。先用 -WhatIf 预览
+   .\scripts\install-panel.ps1 的目标。多版本时让我选择；需要提权或
+   退出 PS 时先征得我同意。没有 PS 或面板暂时装不了，仍请完成 MCP 接入。
+6. 最后告诉我安装目录、MCP 和面板各自的验证结果，打开“启动配置.cmd”，
+   引导我在本机填写服务配置并连接面板。不要索要、读取或输出 API Key。
+   本次仅安装和离线验证，不上传图片、不真实生图、不产生生图费用。
+```
+
+**安装后，你只需要做两件事：**
+
+1. **配置生图服务**：在「启动配置」窗口选协议，填写服务商的 API 根地址、模型 ID 和密钥，保存为 `default`。已有可用配置可跳过。密钥只在本机填写，不要发给 Agent。
+2. **检查连接**：让 Agent 执行「调用 `canvas_status`，只检查配置和当前文档，不生图」。能看到 `default` 就说明 Agent 已接入并能读取配置；没打开 PS 文档时，`document` 为 `null` 属正常情况。这一步不会验证服务商密钥或余额。
+
+只用 Agent 时无需打开面板。想在 PS 里手动操作，可按[面板连接说明](#photoshop-面板可选)复制连接码配对。
+
 ## 让 AI 先审图，再回贴
 
 例如，在 Photoshop 里选中一盏路灯，然后告诉 AI：
@@ -18,11 +50,18 @@
 
 自动审阅和调整由支持看图、读取本地文件和调用工具的 AI 助手执行。插件负责取图、生图和回贴，不内置审图模型。每次重新生成都可能收费；请在指令中明确上传范围和生成次数上限。
 
-## 快速开始
+## 手动安装
 
 需要 Windows、Python 3.11+（含 Tk）和可写的项目目录。选区、画布和回贴功能需要先打开 Photoshop。面板声明的最低主机版本为 25.0，已在 Photoshop 2026 验证过基本流程。纯文本生成并仅保存文件不需要启动 PS。
 
-在项目根目录打开 PowerShell：
+点击仓库的 **Code → Download ZIP**，解压到固定目录，在包含 `canvas.py` 的文件夹中打开 PowerShell。也可以先用 Git 下载：
+
+```powershell
+git clone https://github.com/luotian2020/PS-CanvasAI.git
+cd PS-CanvasAI
+```
+
+接着创建虚拟环境、安装依赖并离线试跑：
 
 ```powershell
 python -m venv .venv
@@ -34,7 +73,7 @@ python -m venv .venv
 
 1. 双击 **启动配置.cmd**。脚本优先使用项目的 `.venv`，找不到时使用 PATH 中的 Python。
 2. 保留配置名 `default`，选择协议，填写可信的 API 根地址、模型 ID 和自己的密钥，点击「保存配置」。本项目不附带密钥、服务或额度。
-3. 在「生成图片」选择图源和输出，或按下文接入 AI。仅使用命令行和 MCP 时可以关闭配置窗口。
+3. 在「生成图片」选择图源和输出，或[接入 MCP](#让-ai-通过-mcp-调用)。仅使用命令行和 MCP 时可以关闭配置窗口。
 
 **点击提交或移除 `--dry-run` 会请求第三方服务，可能扣费。** 选区模式发送的是外接矩形，不规则选区以外的内容也可能被上传。请先隐藏不希望发送的图层。
 
