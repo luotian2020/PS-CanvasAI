@@ -1,0 +1,4 @@
+Pillow>=10
+pywin32>=306
+requests>=2.31
+mcp>=1.12,<3

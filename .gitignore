@@ -1,0 +1,36 @@
+# Runtime and local credentials
+output/
+profiles.json
+profiles.tmp
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.local.json
+mcp.json
+**/.uxprc
+
+# Working images and Photoshop documents (including local screenshots)
+*.psd
+*.psb
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.tif
+*.tiff
+*.cr3
+
+# Build and development
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.vscode/
+.idea/
+dist/
+*.zip
+Thumbs.db
+.DS_Store

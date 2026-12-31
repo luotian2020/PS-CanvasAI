@@ -1,0 +1,96 @@
+# PS-CanvasAI
+
+在 Windows 上从 Photoshop 选区、可见画布或文字生成图片。结果先保存为 PNG，再按需放回原文档的独立智能对象图层。支持命令行、MCP、桌面配置窗口和 Photoshop UXP 面板，四种入口共用同一套服务配置。
+
+**Copyright 2027 洛天** · [Apache-2.0](LICENSE) · [贡献指南](CONTRIBUTING.md) · [安全与隐私](SECURITY.md)
+
+## 快速开始
+
+需要 Windows、Python 3.11+（含 Tk）和可写的项目目录。选区、画布和回贴功能需要先打开 Photoshop。面板声明的最低主机版本为 25.0，已在 Photoshop 2026 验证过基本流程。纯文本生成并仅保存文件不需要启动 PS。
+
+在项目根目录打开 PowerShell：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -X utf8 canvas.py generate --mode text --target file --prompt "离线检查" --dry-run
+```
+
+看见 `"dry_run": true` 即表示入口正常。首次运行的 `"configured": false` 表示尚未保存服务配置。此检查不联网、不验证余额，也不会生成图片。
+
+1. 双击 **启动配置.cmd**。脚本优先使用项目的 `.venv`，找不到时使用 PATH 中的 Python。
+2. 保留配置名 `default`，选择协议，填写可信的 API 根地址、模型 ID 和自己的密钥，点击「保存配置」。本项目不附带密钥、服务或额度。
+3. 在「生成图片」选择图源和输出，或按下文接入 AI。仅使用命令行和 MCP 时可以关闭配置窗口。
+
+**点击提交或移除 `--dry-run` 会请求第三方服务，可能扣费。** 选区模式发送的是外接矩形，不规则选区以外的内容也可能被上传。请先隐藏不希望发送的图层。
+
+## 服务协议
+
+| 协议 | 根地址与模型 | 行为 |
+| --- | --- | --- |
+| images | 第三方 Images 兼容网关，可带 /v1。填写网关实际开放的模型 ID | 无图时调用 /v1/images/generations，有图时走 /v1/images/edits，使用 multipart 的 image[] 字段。支持 b64_json 和 HTTPS 图片 URL。 |
+| gemini | Gemini 兼容网关，可带 /v1beta，模型名不带 models/ | 使用 generateContent 和 inlineData。兼容网关采用 Bearer，Google 官方域名采用 x-goog-api-key。 |
+| grs | GRS 根地址，示例模型 nano-banana-pro 或 gpt-image-2 | 支持签名上传、/v1/draw/nano-banana 或 /v1/draw/completions，接收同步 JSON 或 SSE 最终结果。 |
+
+请只填写可信的服务根地址，勿将密钥写在 URL 里。仅本机回环地址可使用 HTTP 和空密钥。模型、额度、支持的图片尺寸以你实际接入的服务为准。当前不轮询仅返回异步任务 ID 的渠道，不包含 ComfyUI 或 RunningHub 工作流。
+
+## 让 AI 通过 MCP 调用
+
+运行以下命令打印适配当前 Python 和项目目录的 stdio 配置：
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 canvas.py mcp-config
+```
+
+把返回的 `canvas_ai` 项合并到客户端的 `mcpServers` 中，保留已有服务。其他格式的客户端可直接使用相同的 `command` 和 `args`。也可手动修改 [示例配置](mcp.example.json) 中的两处绝对路径。移动项目后重新生成。配置输出包含本机路径，不要提交到仓库。
+
+| 工具 | 调用方式 |
+| --- | --- |
+| `canvas_status` | 检查服务档案、当前 `document.id` 和选区。 |
+| `canvas_generate` | 传 `prompt`、`mode`、`target` 等，操作文档时传 `document_id`。先用 `dry_run: true` 试跑。提交后得到 `job_id`。 |
+| `canvas_result` | 在同一进程用 `job_id` 查询，直至 `done` 或 `failed`。检查 `result.file`、`placed` 和 `warning`。 |
+| `canvas_place` | 确认目标后传 `file`、`document_id` 和 `mode`，将 output 中的 PNG 贴到选区或画布，不再发起生成。 |
+
+示例指令：「检查当前 PS 文档，把选区里的路灯换成暖黄色宫灯，保持透视和环境光。先离线试跑，等我确认上传范围和费用后再生成一张，贴回新图层。」
+
+## Photoshop 面板（可选）
+
+无需为 MCP 安装面板。使用面板时，先保存工作并退出 Photoshop，任选一种方式安装：
+
+- **手动**：在 Photoshop 安装目录的 `Plug-ins` 下创建 `local.canvasai.photoshop` 文件夹，将 `panel/` 中的 `manifest.json`、`index.html`、`panel.js` 直接放入该文件夹。
+- **脚本**：运行 **更新PS面板.cmd**，首次安装和更新均可。自动检测 Program Files 下的单个 Photoshop 安装。若无写入权限，检查脚本后用管理员权限运行。多版本或自定义安装可使用下面的命令，先预览，确认后去掉 `-WhatIf`。如果脚本被系统策略阻止，请使用手动方式。
+
+```powershell
+.\scripts\install-panel.ps1 -PhotoshopDir "C:\Program Files\Adobe\Adobe Photoshop 2026" -WhatIf
+```
+
+启动 Photoshop，在「增效工具 → Canvas AI → Canvas AI · 生图」中打开面板。运行 **启动配置.cmd**，复制连接码并粘贴至面板，保持配置窗口打开。换文档或选区后点击「刷新」。在「参数」页选择配置、比例和分辨率；额外参考图请用桌面、命令行或 MCP。卸载时退出 PS，仅移除上述插件专用目录；本地配置和返图不会随之删除。
+
+## 命令行
+
+以下示例在项目根目录运行，先指定虚拟环境解释器。CLI 同步返回 JSON，不需要轮询。示例中的 `123` 需要替换成当前文档 ID。
+
+```powershell
+$canvasPython = ".\.venv\Scripts\python.exe"
+& $canvasPython -X utf8 canvas.py status
+& $canvasPython -X utf8 canvas.py generate --mode selection --document-id 123 --prompt "替换为暖黄色宫灯" --dry-run
+& $canvasPython -X utf8 canvas.py place --file ".\output\已有文件.png" --mode selection --document-id 123
+```
+
+- --target 可选 auto、file、new、layer。--mode 可选 text、canvas、selection。--profile 默认为 default。--ref 可重复四次，传入本地绝对路径。
+- --ratio 支持 auto、1:1、3:2、2:3、4:3、3:4、16:9、9:16。Images 协议按横、竖、方形映射到 1536x1024、1024x1536 或 1024x1024，auto 由服务商决定。
+- --size 可选 auto、1K、2K、4K。影响输入图长边，也作为 Gemini 和 GRS Nano Banana 的输出尺寸请求。Images 与 GRS gpt-image-2 不接收这项输出参数。
+
+## 回贴与限制
+
+- **文生图**默认新开 PNG，可以附加 1–4 张 PNG、JPEG 或 WebP 参考图。有参考图时会发给服务商。
+- **画布**发送当前可见合成图。**选区**发送选区外接矩形内的可见合成图，包含矩形内位于不规则选区之外的像素。请先隐藏不希望发送的内容。回贴时使用原选区创建蒙版。此模式不向服务商发送单独的 inpaint 遮罩。
+- 截图在临时副本上处理，转成 8 位 PNG，默认最长边 2048。支持 RGB 文档，已用 Photoshop 2026 的 16 位 RGB 文档测试。返图总会先写入本目录下的 **output**，然后按需置入顶层智能对象。会将结果缩放到原矩形，比例不合时可能拉伸。插件不自动保存或覆盖 PSD。
+- 等待时若活动文档、尺寸、名称、历史记录或选区边界发生变化，会保留 PNG 并报告回贴失败。确认目标后可用 place 命令重新贴回，无需再次请求服务。切换画板、隐藏图层、裁剪等操作前建议先等回贴完成。
+- 桌面端和 MCP 各自的任务队列一次处理一项任务，独立 CLI 进程之间不互斥。请勿重复提交。断网或超时后应先查服务商任务记录。关闭面板不代表第三方已取消任务。
+
+MCP 任务记录仅保存在当前服务进程，最多 100 条。服务重启后请先检查 `output/` 和服务商任务记录，不要直接重新提交。
+
+## 开发与许可
+
+[贡献指南](CONTRIBUTING.md) 包含模块分工、测试命令和源码打包流程。本项目采用 [Apache License 2.0](LICENSE)，署名见 [NOTICE](NOTICE)。第三方服务、模型及 Photoshop 不随源码分发。

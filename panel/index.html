@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- Copyright 2027 洛天 | SPDX-License-Identifier: Apache-2.0 -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+body { margin: 0; background: #242628; color: #eceeef; font-size: 12px; }
+#panel { height: 100vh; overflow: auto; padding: 10px 12px; }
+.row { display: flex; align-items: center; justify-content: space-between; }
+h1 { font-size: 17px; margin: 0; }
+.hint { color: #b6bdc5; line-height: 18px; margin: 6px 0; }
+#status { color: #96e5d3; margin: 5px 0; }
+#status, #model { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#model { color: #becada; max-width: 70%; }
+#options, #workspace { display: none; }
+#connection { background: #313438; padding: 10px; border-radius: 6px; margin-top: 12px; }
+#code { flex: 1; min-width: 80px; margin-right: 6px; }
+sp-dropdown, sp-textarea { width: 100%; }
+sp-textarea { height: 78px; margin-top: 7px; }
+sp-label { margin: 0; }
+.half { width: 48%; }
+#run { width: 100%; }
+#message { margin: 6px 0; line-height: 17px; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+<div id="panel">
+<div class="row"><h1>Canvas AI</h1><sp-action-button id="refresh">刷新</sp-action-button></div>
+<div id="connection">
+  <div class="hint">在「启动配置」窗口复制连接码</div>
+  <div class="row"><sp-textfield type="password" id="code" placeholder="粘贴连接码"></sp-textfield>
+  <sp-button id="connect" variant="secondary">连接</sp-button></div>
+</div>
+<div id="status">等待连接</div>
+<div id="workspace">
+<div class="row"><div id="model"></div><sp-action-button id="toggle">参数</sp-action-button></div>
+<div id="options">
+<sp-label>服务配置</sp-label>
+<sp-dropdown id="profile" placeholder="请先配置服务"><sp-menu slot="options" id="profiles"></sp-menu></sp-dropdown>
+<div class="hint" id="destination"></div>
+<div class="row"><div class="half"><sp-label>比例</sp-label>
+<sp-dropdown id="ratio" value="auto"><sp-menu slot="options" id="ratios"></sp-menu></sp-dropdown></div>
+<div class="half"><sp-label>分辨率</sp-label>
+<sp-dropdown id="size" value="auto"><sp-menu slot="options" id="sizes"></sp-menu></sp-dropdown></div></div>
+<sp-button id="back" variant="secondary" style="margin-top:12px;width:100%">返回生图</sp-button>
+</div>
+<div id="compose">
+<div class="row">
+<div class="half"><sp-label>图源</sp-label>
+<sp-dropdown id="mode" value="selection"><sp-menu slot="options">
+<sp-menu-item value="selection" selected>选区重绘</sp-menu-item><sp-menu-item value="canvas">可见画布</sp-menu-item>
+<sp-menu-item value="text">文生图</sp-menu-item></sp-menu></sp-dropdown></div>
+<div class="half"><sp-label>输出</sp-label>
+<sp-dropdown id="target" value="auto"><sp-menu slot="options">
+<sp-menu-item value="auto" selected>自动</sp-menu-item><sp-menu-item value="layer">智能对象</sp-menu-item>
+<sp-menu-item value="new">新开文档</sp-menu-item><sp-menu-item value="file">仅存 PNG</sp-menu-item>
+</sp-menu></sp-dropdown></div>
+</div>
+<sp-textarea id="prompt" placeholder="提示词 · 描述画面和要保留的细节"></sp-textarea>
+<div class="hint" id="hint"></div>
+<sp-button variant="cta" id="run" disabled>提交生成</sp-button>
+</div>
+</div>
+<div id="message"></div>
+</div>
+<script src="panel.js"></script>
+</body>
+</html>
